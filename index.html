@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoQuest: Belajar Kelestarian Lingkungan</title>
+    <!-- Tailwind CSS untuk Styling Cepat & Responsif -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome untuk Ikon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #e0f2f1 0%, #a7f3d0 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        /* Animasi Kustom */
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+
+        @keyframes pulse-green {
+            0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(34, 197, 94, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.5); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        .card-enter {
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        .btn-option {
+            transition: all 0.2s;
+        }
+        
+        .btn-option:active {
+            transform: scale(0.98);
+        }
+
+        .floating-icon {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        /* Feedback Styles */
+        .correct-answer {
+            background-color: #22c55e !important;
+            color: white !important;
+            border-color: #16a34a !important;
+            animation: pulse-green 1s;
+        }
+
+        .wrong-answer {
+            background-color: #ef4444 !important;
+            color: white !important;
+            border-color: #dc2626 !important;
+            animation: shake 0.4s;
+        }
+
+        /* Modal Styles */
+        .modal-bg {
+            background-color: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4">
+
+    <!-- Game Container -->
+    <div id="game-container" class="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden relative min-h-[650px] flex flex-col">
+        
+        <!-- HEADER (Selalu terlihat saat bermain) -->
+        <header id="game-header" class="hidden bg-emerald-600 text-white p-4 pb-8 rounded-b-3xl z-10 shadow-md relative">
+            <div class="flex justify-between items-center mb-2">
+                <div class="flex items-center space-x-2">
+                    <!-- Tombol Exit -->
+                    <button onclick="game.confirmExit()" class="bg-emerald-800 hover:bg-red-500 p-2 rounded-full text-xs transition-colors" title="Keluar Game">
+                        <i class="fas fa-times"></i>
+                    </button>
+                    <span class="bg-emerald-700 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">Level <span id="level-display">1</span></span>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <i class="fas fa-star text-yellow-300"></i>
+                    <span id="score-display" class="font-bold text-xl">0</span>
+                    <span class="text-xs opacity-75">/ 100 Poin</span>
+                </div>
+            </div>
+            
+            <!-- Progress Bar Level -->
+            <div class="w-full bg-emerald-800 rounded-full h-2.5 mt-2">
+                <div id="level-progress" class="bg-yellow-400 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+        </header>
+
+        <!-- CONTENT AREA -->
+        <main class="flex-grow relative flex flex-col">
+            
+            <!-- SCREEN 1: MAIN MENU -->
+            <div id="screen-home" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-white z-20">
+                <div class="mb-6 floating-icon text-emerald-500">
+                    <i class="fas fa-globe-asia text-7xl"></i>
+                    <i class="fas fa-leaf text-4xl absolute -bottom-2 -right-2 text-green-600"></i>
+                </div>
+                <h1 class="text-3xl font-extrabold text-gray-800 mb-2">EcoQuest</h1>
+                <p class="text-emerald-600 font-semibold mb-6">Belajar Kelestarian Lingkungan</p>
+                
+                <div class="bg-emerald-50 p-4 rounded-xl text-sm text-gray-600 mb-8 text-left w-full shadow-inner border border-emerald-100">
+                    <p class="mb-2"><i class="fas fa-bullseye text-emerald-500 mr-2"></i><strong>Tujuan:</strong> Kumpulkan 100 poin per level.</p>
+                    <p class="mb-2"><i class="fas fa-check text-green-500 mr-2"></i><strong>Benar:</strong> +10 Poin</p>
+                    <p class="mb-2"><i class="fas fa-times text-red-500 mr-2"></i><strong>Salah:</strong> -5 Poin</p>
+                    <p><i class="fas fa-hat-wizard text-purple-500 mr-2"></i><strong>Joker:</strong> Lewati soal susah (1x/level).</p>
+                </div>
+
+                <button onclick="game.showRules()" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 px-6 rounded-xl shadow-lg transform transition hover:-translate-y-1 mb-3">
+                    Mulai Petualangan
+                </button>
+            </div>
+
+            <!-- SCREEN 2: RULES -->
+            <div id="screen-rules" class="hidden absolute inset-0 flex flex-col p-6 bg-white z-20">
+                <h2 class="text-2xl font-bold text-gray-800 mb-4 text-center">Aturan Main</h2>
+                <div class="space-y-4 text-gray-700 text-sm overflow-y-auto flex-grow px-2">
+                    <div class="flex items-start">
+                        <div class="bg-blue-100 p-2 rounded-lg mr-3 text-blue-600"><i class="fas fa-clock"></i></div>
+                        <div>
+                            <p class="font-bold">Waktu Terbatas</p>
+                            <p class="text-xs">30 Detik per soal.</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start">
+                        <div class="bg-green-100 p-2 rounded-lg mr-3 text-green-600"><i class="fas fa-check-circle"></i></div>
+                        <div>
+                            <p class="font-bold">Sistem Poin</p>
+                            <p class="text-xs">Jawab 10 soal benar untuk naik level. Jika salah, poin berkurang, jadi kamu harus menjawab soal tambahan.</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start">
+                        <div class="bg-purple-100 p-2 rounded-lg mr-3 text-purple-600"><i class="fas fa-hat-wizard"></i></div>
+                        <div>
+                            <p class="font-bold">Fitur Joker</p>
+                            <p class="text-xs">Gunakan "Joker" untuk melewati soal tanpa kehilangan poin. Hanya 1x per level!</p>
+                        </div>
+                    </div>
+                </div>
+                <button onclick="game.startGame()" class="mt-6 w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-6 rounded-xl shadow-lg">
+                    Siap, Mulai!
+                </button>
+            </div>
+
+            <!-- SCREEN 3: GAMEPLAY -->
+            <div id="screen-game" class="hidden flex flex-col h-full w-full p-5 pt-8">
+                
+                <!-- Timer Bar -->
+                <div class="w-full bg-gray-200 rounded-full h-1.5 mb-6 relative overflow-hidden">
+                    <div id="timer-bar" class="bg-orange-500 h-full rounded-full transition-all duration-1000 ease-linear" style="width: 100%"></div>
+                </div>
+
+                <!-- Question Card -->
+                <div id="question-card" class="card-enter bg-white p-0 mb-6 flex-grow flex flex-col justify-center">
+                    <h3 id="question-text" class="text-lg md:text-xl font-bold text-gray-800 text-center leading-relaxed mb-6">
+                        Memuat pertanyaan...
+                    </h3>
+
+                    <!-- Options Grid -->
+                    <div id="options-container" class="grid grid-cols-1 gap-3 w-full">
+                        <!-- Buttons injected via JS -->
+                    </div>
+                </div>
+
+                <!-- Footer Tools -->
+                <div class="mt-auto flex justify-between items-center pt-4 border-t border-gray-100">
+                    <button id="btn-joker" onclick="game.confirmJoker()" class="flex items-center text-purple-600 bg-purple-50 px-4 py-2 rounded-full text-sm font-bold shadow-sm hover:bg-purple-100 transition disabled:opacity-50 disabled:cursor-not-allowed">
+                        <i class="fas fa-hat-wizard mr-2"></i> Joker (<span id="joker-count">1</span>)
+                    </button>
+                    <div class="text-xs text-gray-400 font-mono">Soal <span id="q-number">1</span></div>
+                </div>
+            </div>
+
+            <!-- SCREEN 4: LEVEL UP -->
+            <div id="screen-level-up" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-emerald-600 z-30 text-white p-6 text-center">
+                <i class="fas fa-level-up-alt text-6xl mb-4 text-yellow-300 floating-icon"></i>
+                <h2 class="text-3xl font-bold mb-2">Level Selesai!</h2>
+                <p class="mb-6">Kamu hebat! Target 100 poin tercapai.</p>
+                
+                <div id="badge-notification" class="hidden bg-white/20 backdrop-blur-md p-4 rounded-xl mb-6 border border-white/30">
+                    <p class="text-sm uppercase tracking-widest mb-2">Lencana Baru Diperoleh!</p>
+                    <div class="flex flex-col items-center">
+                        <i id="badge-icon" class="fas fa-medal text-4xl text-yellow-400 mb-2"></i>
+                        <span id="badge-name" class="font-bold text-lg">Eco Hero</span>
+                    </div>
+                </div>
+
+                <button onclick="game.nextLevel()" class="bg-white text-emerald-700 font-bold py-3 px-8 rounded-full shadow-lg hover:bg-gray-100 transition transform hover:scale-105">
+                    Lanjut ke Level Berikutnya <i class="fas fa-arrow-right ml-2"></i>
+                </button>
+            </div>
+
+            <!-- SCREEN 5: GAME OVER / WIN -->
+            <div id="screen-result" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-white z-30 p-6 text-center overflow-y-auto">
+                <div class="mb-4">
+                    <i class="fas fa-flag-checkered text-5xl text-gray-700"></i>
+                </div>
+                <h2 id="result-title" class="text-3xl font-bold text-gray-800 mb-2">Permainan Selesai</h2>
+                <p id="result-message" class="text-gray-600 mb-6">Terima kasih telah bermain EcoQuest.</p>
+
+                <div class="w-full bg-gray-50 p-4 rounded-2xl mb-6 border border-gray-200">
+                    <div class="text-gray-500 text-xs uppercase font-bold tracking-wider mb-1">Total Skor</div>
+                    <div id="final-score" class="text-4xl font-extrabold text-emerald-600">0</div>
+                </div>
+
+                <div class="w-full mb-6">
+                    <h3 class="text-left font-bold text-gray-700 mb-3 ml-1">Koleksi Lencana</h3>
+                    <div id="badges-container" class="flex flex-wrap gap-2 justify-center bg-gray-50 p-3 rounded-xl min-h-[80px]">
+                        <!-- Badges injected via JS -->
+                        <span class="text-gray-400 text-sm italic self-center">Belum ada lencana.</span>
+                    </div>
+                </div>
+
+                <button onclick="game.resetToHome()" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 px-6 rounded-xl shadow-lg mb-2">
+                    Main Lagi
+                </button>
+            </div>
+        </main>
+
+        <!-- CUSTOM MODAL (Pengganti Confirm) -->
+        <div id="custom-modal" class="hidden absolute inset-0 z-50 flex items-center justify-center modal-bg p-4">
+            <div class="bg-white rounded-2xl p-6 shadow-2xl max-w-sm w-full text-center transform transition-all scale-100">
+                <div id="modal-icon" class="text-4xl mb-3 text-purple-500"><i class="fas fa-question-circle"></i></div>
+                <h3 id="modal-title" class="text-xl font-bold text-gray-800 mb-2">Judul Modal</h3>
+                <p id="modal-message" class="text-gray-600 mb-6 text-sm">Pesan modal disini.</p>
+                <div class="flex space-x-3">
+                    <button onclick="game.closeModal()" class="flex-1 py-2 px-4 bg-gray-200 text-gray-700 rounded-lg font-bold hover:bg-gray-300">Batal</button>
+                    <button id="modal-confirm-btn" class="flex-1 py-2 px-4 bg-purple-600 text-white rounded-lg font-bold hover:bg-purple-700">Ya</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // --- DATA SOAL (DATABASE - 17 Soal per Level) ---
+        const questionBank = {
+            1: [ // Level 1: Dasar Lingkungan
+                { q: "Apa warna tempat sampah untuk sampah organik (sisa makanan)?", options: ["Hijau", "Kuning", "Merah", "Biru"], a: 0 },
+                { q: "Manakah yang BUKAN termasuk contoh sampah plastik?", options: ["Botol minum", "Kantong kresek", "Kulit pisang", "Sedotan"], a: 2 },
+                { q: "Apa yang harus dilakukan pada keran air saat menggosok gigi?", options: ["Dibiarkan mengalir", "Ditutup rapat", "Dibuka sedikit", "Main air"], a: 1 },
+                { q: "Sampah yang tidak bisa terurai oleh tanah disebut sampah...", options: ["Organik", "Anorganik", "Hayati", "Nabati"], a: 1 },
+                { q: "Menanam pohon kembali di hutan yang gundul disebut...", options: ["Reboisasi", "Erosi", "Abrasi", "Polusi"], a: 0 },
+                { q: "Kapan waktu terbaik mematikan lampu kamar?", options: ["Saat siang hari", "Saat tidur", "Saat keluar ruangan", "Semua benar"], a: 3 },
+                { q: "Hewan yang terancam punah di Indonesia adalah...", options: ["Kucing", "Ayam", "Orangutan", "Sapi"], a: 2 },
+                { q: "Gas apa yang kita hirup untuk bernapas?", options: ["Karbondioksida", "Oksigen", "Nitrogen", "Helium"], a: 1 },
+                { q: "Tindakan membuang sampah di sungai dapat menyebabkan...", options: ["Sungai bersih", "Banjir", "Ikan sehat", "Air jernih"], a: 1 },
+                { q: "Bahan bakar kendaraan bermotor berasal dari...", options: ["Minyak bumi", "Air laut", "Angin", "Cahaya matahari"], a: 0 },
+                { q: "Membawa botol minum sendiri (tumbler) berguna untuk...", options: ["Menambah sampah", "Mengurangi sampah plastik", "Berat", "Gaya"], a: 1 },
+                { q: "Hari Bumi diperingati setiap tanggal...", options: ["17 Agustus", "22 April", "1 Januari", "25 Desember"], a: 1 },
+                { q: "Apa akibat membuang minyak goreng bekas ke wastafel?", options: ["Wastafel bersih", "Menyumbat saluran air", "Air jadi wangi", "Membunuh kuman"], a: 1 },
+                { q: "Mengapa kita tidak boleh membakar sampah plastik sembarangan?", options: ["Menghasilkan asap beracun", "Membuat hangat", "Cepat hilang", "Menjadi pupuk"], a: 0 },
+                { q: "Air bekas cucian beras sebaiknya digunakan untuk...", options: ["Dibuang saja", "Menyiram tanaman", "Mandi", "Mencuci motor"], a: 1 },
+                { q: "Suara bising kendaraan bermotor termasuk jenis polusi...", options: ["Udara", "Suara", "Tanah", "Air"], a: 1 },
+                { q: "Salah satu cara menghemat air di kamar mandi adalah...", options: ["Mandi 1 jam", "Menggunakan gayung seperlunya", "Membiarkan bak meluber", "Bernyanyi"], a: 1 }
+            ],
+            2: [ // Level 2: Daur Ulang (Recycle)
+                { q: "Simbol daur ulang berbentuk segitiga terdiri dari berapa panah?", options: ["2", "3", "4", "5"], a: 1 },
+                { q: "Proses mengolah kembali sampah menjadi barang baru disebut...", options: ["Reuse", "Reduce", "Recycle", "Replace"], a: 2 },
+                { q: "Sampah kertas sebaiknya didaur ulang menjadi...", options: ["Kertas daur ulang", "Kompos", "Plastik", "Kaca"], a: 0 },
+                { q: "Apa arti dari 'Reduce'?", options: ["Mendaur ulang", "Menggunakan kembali", "Mengurangi pemakaian", "Mengganti"], a: 2 },
+                { q: "Botol kaca bekas selai dibersihkan lalu dipakai untuk tempat bumbu. Ini contoh...", options: ["Recycle", "Reuse", "Reduce", "Repair"], a: 1 },
+                { q: "Sampah B3 (Bahan Berbahaya Beracun) contohnya adalah...", options: ["Daun kering", "Kertas koran", "Baterai bekas", "Sisa nasi"], a: 2 },
+                { q: "Kompos adalah pupuk yang terbuat dari...", options: ["Plastik", "Sampah organik", "Kaca", "Logam"], a: 1 },
+                { q: "Manakah yang paling sulit terurai di alam?", options: ["Kertas", "Kulit jeruk", "Styrofoam", "Kayu"], a: 2 },
+                { q: "Tas belanja dari kain digunakan untuk menggantikan...", options: ["Tas kulit", "Kantong plastik", "Tas sekolah", "Dompet"], a: 1 },
+                { q: "Mengapa kita harus memisahkan sampah?", options: ["Agar terlihat rapi", "Mempermudah daur ulang", "Disuruh guru", "Tidak ada alasan"], a: 1 },
+                { q: "Ecobrick adalah cara memanfaatkan sampah plastik dengan...", options: ["Membakarnya", "Memadatkannya dalam botol", "Menguburnya", "Membuang ke laut"], a: 1 },
+                { q: "Kode plastik angka '1' (PET) biasanya ditemukan pada...", options: ["Pipa air", "Botol air mineral", "Ember", "Mainan"], a: 1 },
+                { q: "Apakah kertas tisu bekas kotor bisa didaur ulang menjadi kertas tulis?", options: ["Bisa", "Tidak, sebaiknya dikompos", "Pasti bisa", "Semua kertas bisa"], a: 1 },
+                { q: "Apa itu 'Upcycle'?", options: ["Membuang sepeda", "Meningkatkan nilai barang bekas", "Mendaur ulang", "Membeli baru"], a: 1 },
+                { q: "Sampah elektronik (HP rusak, kabel) sebaiknya dibuang ke...", options: ["Sungai", "Tempat sampah biasa", "Drop box khusus E-waste", "Dibakar"], a: 2 },
+                { q: "Styrofoam sangat berbahaya bagi lingkungan karena...", options: ["Ringan", "Sulit terurai & beracun", "Warna putih", "Mudah patah"], a: 1 },
+                { q: "Lambang panah melingkar hijau pada kemasan artinya...", options: ["Beracun", "Dapat didaur ulang", "Tahan panas", "Tahan air"], a: 1 }
+            ],
+            3: [ // Level 3: Hemat Energi
+                { q: "Energi yang tidak akan habis disebut energi...", options: ["Terbarukan", "Fosil", "Minyak", "Batubara"], a: 0 },
+                { q: "Alat rumah tangga yang paling banyak memakan listrik jika dipakai terus adalah...", options: ["Lampu LED", "AC (Pendingin Ruangan)", "Kipas Angin", "Radio"], a: 1 },
+                { q: "Panel surya menghasilkan listrik dari...", options: ["Angin", "Air", "Sinar Matahari", "Panas Bumi"], a: 2 },
+                { q: "Mengapa kita harus mencabut charger HP jika tidak dipakai?", options: ["Supaya tidak meledak", "Menghindari arus vampir", "Supaya HP awet", "Supaya ruangan rapi"], a: 1 },
+                { q: "Lampu jenis apa yang paling hemat energi?", options: ["Bohlam pijar", "Lampu neon", "Lampu LED", "Lampu minyak"], a: 2 },
+                { q: "Mematikan TV saat tidak ditonton adalah contoh...", options: ["Daur ulang", "Hemat energi", "Pelit", "Olahraga"], a: 1 },
+                { q: "Kendaraan listrik dianggap lebih ramah lingkungan karena...", options: ["Lebih mahal", "Tidak menghasilkan emisi gas", "Lebih cepat", "Ukurannya kecil"], a: 1 },
+                { q: "Energi alternatif pengganti bensin yang berasal dari tumbuhan disebut...", options: ["Biofuel", "Biogas", "Biopori", "Biota"], a: 0 },
+                { q: "Jam Earth Hour mengajak kita mematikan lampu selama...", options: ["1 Jam", "1 Hari", "1 Menit", "Seharian"], a: 0 },
+                { q: "Fungsi ventilasi udara yang baik di rumah adalah...", options: ["Jalan masuk nyamuk", "Mengurangi penggunaan AC", "Hiasan dinding", "Tempat mengintip"], a: 1 },
+                { q: "PLTB adalah pembangkit listrik tenaga...", options: ["Bayu (Angin)", "Bumi", "Batu", "Besi"], a: 0 },
+                { q: "Mengeringkan pakaian dengan sinar matahari lebih baik karena...", options: ["Baju jadi kaku", "Hemat listrik mesin pengering", "Warnanya pudar", "Lebih lama"], a: 1 },
+                { q: "Energi panas bumi disebut juga energi...", options: ["Geotermal", "Geologis", "Geografi", "Geodesi"], a: 0 },
+                { q: "Keuntungan menggunakan transportasi umum adalah...", options: ["Lebih macet", "Menghemat BBM & mengurangi polusi", "Lebih mahal", "Tidak nyaman"], a: 1 },
+                { q: "Biogas biasanya dihasilkan dari fermentasi...", options: ["Plastik", "Kotoran ternak/organik", "Kertas", "Logam"], a: 1 },
+                { q: "Mengapa jendela rumah sebaiknya dibuka saat pagi hari?", options: ["Agar debu masuk", "Penerangan alami & sirkulasi udara", "Agar panas", "Agar silau"], a: 1 },
+                { q: "Mode 'Sleep' pada komputer/laptop berguna untuk...", options: ["Merusak komputer", "Menghemat daya listrik", "Menghapus data", "Mempercepat internet"], a: 1 }
+            ],
+            4: [ // Level 4: Ekosistem
+                { q: "Hutan disebut sebagai paru-paru dunia karena...", options: ["Menyerap oksigen", "Menghasilkan oksigen", "Tempat hewan", "Warnanya hijau"], a: 1 },
+                { q: "Rantai makanan biasanya diawali oleh...", options: ["Konsumen", "Pengurai", "Produsen (Tumbuhan)", "Predator"], a: 2 },
+                { q: "Hewan yang memakan tumbuhan disebut...", options: ["Karnivora", "Herbivora", "Omnivora", "Insektivora"], a: 1 },
+                { q: "Terumbu karang adalah tempat tinggal bagi...", options: ["Burung", "Ikan laut", "Cacing tanah", "Kera"], a: 1 },
+                { q: "Penebangan hutan secara liar disebut...", options: ["Illegal logging", "Reboisasi", "Tebang pilih", "Irigasi"], a: 0 },
+                { q: "Mangrove (bakau) berfungsi untuk mencegah...", options: ["Hujan", "Angin topan", "Abrasi pantai", "Gempa bumi"], a: 2 },
+                { q: "Ekosistem sawah buatan manusia, contoh hewan di sana adalah...", options: ["Hiu", "Katak", "Singa", "Pinguin"], a: 1 },
+                { q: "Apa dampak penggunaan pestisida berlebihan?", options: ["Tanah makin subur", "Hama kebal & tanah rusak", "Panen melimpah", "Buah jadi besar"], a: 1 },
+                { q: "Simbiosis mutualisme artinya...", options: ["Saling merugikan", "Satu untung satu rugi", "Saling menguntungkan", "Tidak ada hubungan"], a: 2 },
+                { q: "Lebah membantu bunga dalam proses...", options: ["Fotosintesis", "Penyerbukan", "Penguapan", "Penyiraman"], a: 1 },
+                { q: "Sampah plastik di laut berbahaya bagi penyu karena...", options: ["Penyu suka mainan", "Dikira ubur-ubur lalu dimakan", "Membuat laut indah", "Sebagai rumah penyu"], a: 1 },
+                { q: "Biopori adalah lubang resapan untuk...", options: ["Membuang sampah plastik", "Mencegah banjir & menyuburkan tanah", "Menangkap tikus", "Saluran air kotor"], a: 1 },
+                { q: "Hewan yang aktif mencari makan di malam hari disebut...", options: ["Nokturnal", "Diurnal", "Mamalia", "Reptil"], a: 0 },
+                { q: "Salah satu fungsi akar pohon bagi tanah adalah...", options: ["Membuat tanah kering", "Mencegah tanah longsor", "Membuat tanah retak", "Menghabiskan air"], a: 1 },
+                { q: "Plankton di laut adalah sumber makanan utama bagi...", options: ["Burung Elang", "Ikan kecil & Paus", "Kucing", "Sapi"], a: 1 },
+                { q: "Apa itu Cagar Alam?", options: ["Kebun binatang", "Kawasan perlindungan alam & hayati", "Taman bermain", "Pasar hewan"], a: 1 },
+                { q: "Terasering (sengkedan) di pegunungan dibuat untuk...", options: ["Hiasan", "Mencegah erosi tanah", "Tempat parkir", "Jalan raya"], a: 1 }
+            ],
+            5: [ // Level 5: Isu Global
+                { q: "Pemanasan global (Global Warming) disebabkan oleh efek...", options: ["Rumah makan", "Rumah kaca", "Rumah sakit", "Rumah susun"], a: 1 },
+                { q: "Gas utama penyebab efek rumah kaca adalah...", options: ["Oksigen", "Karbon Dioksida (CO2)", "Nitrogen", "Hidrogen"], a: 1 },
+                { q: "Mencairnya es di kutub menyebabkan...", options: ["Permukaan air laut naik", "Sungai kering", "Hujan salju", "Gempa bumi"], a: 0 },
+                { q: "Jejak karbon (Carbon Footprint) adalah...", options: ["Bekas kaki kotor", "Jumlah emisi gas aktivitas manusia", "Jejak ban mobil", "Sisa pembakaran arang"], a: 1 },
+                { q: "Lapisan ozon melindungi bumi dari...", options: ["Hujan meteor", "Sinar ultraviolet (UV) berbahaya", "Alien", "Awan gelap"], a: 1 },
+                { q: "Hujan asam disebabkan oleh polusi...", options: ["Udara (asap pabrik)", "Tanah", "Air", "Suara"], a: 0 },
+                { q: "SDGs adalah singkatan dari tujuan pembangunan berkelanjutan. Ada berapa tujuannya?", options: ["5", "10", "17", "100"], a: 2 },
+                { q: "Salah satu cara mengurangi jejak karbon pribadi adalah...", options: ["Naik pesawat tiap hari", "Menggunakan transportasi umum", "Membakar sampah", "Menebang pohon"], a: 1 },
+                { q: "El Nino adalah fenomena cuaca yang menyebabkan...", options: ["Hujan terus menerus", "Kemarau panjang", "Salju", "Angin ribut"], a: 1 },
+                { q: "Mikroplastik adalah...", options: ["Plastik ukuran besar", "Plastik sangat kecil (<5mm)", "Plastik baru", "Plastik mahal"], a: 1 },
+                { q: "Net Zero Emission artinya...", options: ["Tidak ada emisi", "Seimbang antara emisi keluar & diserap", "Pabrik tutup", "Tidak bernapas"], a: 1 },
+                { q: "Perjanjian internasional untuk mengurangi perubahan iklim disebut...", options: ["Paris Agreement", "Jakarta Charter", "Tokyo Dome", "London Bridge"], a: 0 },
+                { q: "Apa itu Deforestasi?", options: ["Penanaman hutan", "Penggundulan hutan", "Kebakaran hutan", "Hutan lindung"], a: 1 },
+                { q: "Gas CFC yang dulu ada pada AC/Kulkas lama dapat merusak...", options: ["Lapisan Ozon", "Lapisan tanah", "Dinding rumah", "Paru-paru"], a: 0 },
+                { q: "Apa dampak utama mencairnya es kutub bagi beruang kutub?", options: ["Senang berenang", "Kehilangan habitat/tempat tinggal", "Banyak makanan", "Tidak ada dampak"], a: 1 },
+                { q: "Gerakan 'Go Green' artinya...", options: ["Mengecat rumah warna hijau", "Gaya hidup peduli lingkungan", "Memakai baju hijau", "Makan sayur saja"], a: 1 },
+                { q: "Energi nuklir termasuk energi...", options: ["Fosil", "Terbarukan", "Non-fosil berisiko tinggi", "Organik"], a: 2 }
+            ]
+        };
+
+        // --- GAME LOGIC ---
+        const game = {
+            level: 1,
+            scoreTotal: 0,
+            levelScore: 0,
+            questionIndex: 0,
+            questions: [],
+            timerInterval: null,
+            timeLeft: 30,
+            jokerAvailable: true,
+            jokerUsedTotal: false,
+            badges: [],
+            isProcessing: false,
+            modalCallback: null,
+
+            init: function() {
+                // Init code if needed
+            },
+
+            showScreen: function(screenId) {
+                document.querySelectorAll('main > div').forEach(el => el.classList.add('hidden'));
+                document.getElementById(screenId).classList.remove('hidden');
+                
+                const header = document.getElementById('game-header');
+                if(screenId === 'screen-game') {
+                    header.classList.remove('hidden');
+                } else {
+                    header.classList.add('hidden');
+                }
+            },
+
+            showRules: function() {
+                this.showScreen('screen-rules');
+            },
+
+            resetToHome: function() {
+                this.scoreTotal = 0;
+                this.showScreen('screen-home');
+            },
+
+            startGame: function() {
+                this.level = 1;
+                this.scoreTotal = 0;
+                this.badges = [];
+                this.jokerUsedTotal = false;
+                this.startLevel();
+            },
+
+            startLevel: function() {
+                this.levelScore = 0;
+                this.jokerAvailable = true;
+                
+                // Shuffle questions for this level
+                const levelQuestions = [...questionBank[this.level]];
+                this.questions = levelQuestions.sort(() => Math.random() - 0.5);
+                this.questionIndex = 0;
+
+                this.updateUI();
+                this.showScreen('screen-game');
+                this.loadQuestion();
+            },
+
+            loadQuestion: function() {
+                // Cek ketersediaan soal
+                if (this.questionIndex >= this.questions.length) {
+                    // Jika soal habis tapi poin belum 100 (sangat jarang terjadi dengan 17 soal),
+                    // kita reset soal dan acak lagi.
+                    const levelQuestions = [...questionBank[this.level]];
+                    this.questions = levelQuestions.sort(() => Math.random() - 0.5);
+                    this.questionIndex = 0;
+                }
+
+                const q = this.questions[this.questionIndex];
+                document.getElementById('question-text').innerText = q.q;
+                
+                const optionsContainer = document.getElementById('options-container');
+                optionsContainer.innerHTML = '';
+
+                // Animation trigger
+                const card = document.getElementById('question-card');
+                card.classList.remove('card-enter');
+                void card.offsetWidth; 
+                card.classList.add('card-enter');
+
+                q.options.forEach((opt, index) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'btn-option w-full text-left p-4 rounded-xl border-2 border-gray-100 hover:border-emerald-300 hover:bg-emerald-50 text-gray-700 font-semibold shadow-sm';
+                    btn.innerText = opt;
+                    btn.onclick = () => this.checkAnswer(index, q.a, btn);
+                    optionsContainer.appendChild(btn);
+                });
+
+                document.getElementById('q-number').innerText = `${this.questionIndex + 1}`;
+                
+                // Update Joker Button State
+                const btnJoker = document.getElementById('btn-joker');
+                btnJoker.disabled = !this.jokerAvailable;
+                if(!this.jokerAvailable) {
+                    btnJoker.classList.add('opacity-50', 'cursor-not-allowed');
+                    btnJoker.innerHTML = '<i class="fas fa-ban mr-2"></i> Joker Habis';
+                    btnJoker.classList.remove('text-purple-600', 'bg-purple-50');
+                    btnJoker.classList.add('text-gray-500', 'bg-gray-100');
+                } else {
+                    btnJoker.classList.remove('opacity-50', 'cursor-not-allowed', 'text-gray-500', 'bg-gray-100');
+                    btnJoker.classList.add('text-purple-600', 'bg-purple-50');
+                    btnJoker.innerHTML = '<i class="fas fa-hat-wizard mr-2"></i> Joker (1)';
+                }
+                
+                this.isProcessing = false;
+                this.resetTimer();
+            },
+
+            resetTimer: function() {
+                clearInterval(this.timerInterval);
+                this.timeLeft = 30;
+                const timerBar = document.getElementById('timer-bar');
+                timerBar.style.width = '100%';
+                timerBar.classList.remove('bg-red-500');
+                timerBar.classList.add('bg-orange-500');
+
+                this.timerInterval = setInterval(() => {
+                    this.timeLeft--;
+                    const percentage = (this.timeLeft / 30) * 100;
+                    timerBar.style.width = `${percentage}%`;
+
+                    if(this.timeLeft <= 5) {
+                        timerBar.classList.remove('bg-orange-500');
+                        timerBar.classList.add('bg-red-500');
+                    }
+
+                    if (this.timeLeft <= 0) {
+                        clearInterval(this.timerInterval);
+                        this.handleTimeOut();
+                    }
+                }, 1000);
+            },
+
+            handleTimeOut: function() {
+                if(this.isProcessing) return;
+                this.isProcessing = true;
+                
+                document.getElementById('options-container').classList.add('opacity-50');
+                
+                const q = this.questions[this.questionIndex];
+                const btns = document.querySelectorAll('.btn-option');
+                btns[q.a].classList.add('correct-answer');
+
+                this.updateScore(-5);
+
+                setTimeout(() => {
+                    document.getElementById('options-container').classList.remove('opacity-50');
+                    this.nextQuestionState();
+                }, 1500);
+            },
+
+            checkAnswer: function(selectedIndex, correctIndex, btnElement) {
+                if(this.isProcessing) return;
+                this.isProcessing = true;
+                clearInterval(this.timerInterval);
+
+                const btns = document.querySelectorAll('.btn-option');
+
+                if (selectedIndex === correctIndex) {
+                    btnElement.classList.add('correct-answer');
+                    btnElement.innerHTML += ' <i class="fas fa-check float-right mt-1"></i>';
+                    this.updateScore(10);
+                } else {
+                    btnElement.classList.add('wrong-answer');
+                    btnElement.innerHTML += ' <i class="fas fa-times float-right mt-1"></i>';
+                    btns[correctIndex].classList.add('correct-answer');
+                    this.updateScore(-5);
+                }
+
+                setTimeout(() => {
+                    this.checkLevelStatus();
+                }, 1200);
+            },
+
+            updateScore: function(points) {
+                this.levelScore += points;
+                this.scoreTotal += points; 
+                if(this.levelScore < 0) this.levelScore = 0; 
+
+                const scoreDisplay = document.getElementById('score-display');
+                scoreDisplay.innerText = this.levelScore;
+                
+                scoreDisplay.classList.add('text-yellow-500', 'scale-125');
+                setTimeout(() => scoreDisplay.classList.remove('text-yellow-500', 'scale-125'), 300);
+
+                const progressPct = Math.min((this.levelScore / 100) * 100, 100);
+                document.getElementById('level-progress').style.width = `${progressPct}%`;
+            },
+
+            // --- JOKER LOGIC FIXED ---
+            confirmJoker: function() {
+                if(!this.jokerAvailable || this.isProcessing) return;
+                this.showModal(
+                    "Gunakan Joker?", 
+                    "Kamu akan melewati soal ini tanpa pengurangan poin. Hanya bisa dipakai 1x per level.",
+                    "Pakai Joker",
+                    "fas fa-hat-wizard",
+                    () => {
+                        this.jokerAvailable = false;
+                        this.jokerUsedTotal = true;
+                        clearInterval(this.timerInterval);
+                        this.nextQuestionState();
+                    }
+                );
+            },
+
+            // --- EXIT GAME LOGIC ---
+            confirmExit: function() {
+                this.showModal(
+                    "Keluar Permainan?",
+                    "Proses level ini akan hilang. Kamu akan kembali ke menu utama.",
+                    "Ya, Keluar",
+                    "fas fa-sign-out-alt",
+                    () => {
+                        clearInterval(this.timerInterval);
+                        this.resetToHome();
+                    }
+                );
+            },
+
+            // --- MODAL SYSTEM ---
+            showModal: function(title, message, confirmText, iconClass, callback) {
+                const modal = document.getElementById('custom-modal');
+                document.getElementById('modal-title').innerText = title;
+                document.getElementById('modal-message').innerText = message;
+                document.getElementById('modal-confirm-btn').innerText = confirmText;
+                document.getElementById('modal-icon').innerHTML = `<i class="${iconClass}"></i>`;
+                
+                modal.classList.remove('hidden');
+                
+                // Set logic tombol konfirmasi
+                document.getElementById('modal-confirm-btn').onclick = () => {
+                    modal.classList.add('hidden');
+                    if(callback) callback();
+                };
+            },
+
+            closeModal: function() {
+                document.getElementById('custom-modal').classList.add('hidden');
+            },
+
+            checkLevelStatus: function() {
+                if (this.levelScore >= 100) {
+                    this.handleLevelUp();
+                } else {
+                    this.nextQuestionState();
+                }
+            },
+
+            nextQuestionState: function() {
+                this.questionIndex++;
+                this.loadQuestion();
+            },
+
+            handleLevelUp: function() {
+                let badgeEarned = null;
+                if (this.level === 1) badgeEarned = { id: 'hero', name: 'Eco Hero', icon: 'fas fa-leaf' };
+                if (this.level === 2) badgeEarned = { id: 'recycle', name: 'Recycle Master', icon: 'fas fa-recycle' };
+                
+                const modal = document.getElementById('screen-level-up');
+                modal.classList.remove('hidden');
+                
+                const badgeNotif = document.getElementById('badge-notification');
+                if(badgeEarned) {
+                    this.badges.push(badgeEarned);
+                    badgeNotif.classList.remove('hidden');
+                    document.getElementById('badge-name').innerText = badgeEarned.name;
+                    document.getElementById('badge-icon').className = `${badgeEarned.icon} text-4xl text-yellow-400 mb-2`;
+                } else {
+                    badgeNotif.classList.add('hidden');
+                }
+            },
+
+            nextLevel: function() {
+                document.getElementById('screen-level-up').classList.add('hidden');
+                
+                if (this.level < 5) {
+                    this.level++;
+                    this.startLevel();
+                } else {
+                    this.finishGame();
+                }
+            },
+
+            finishGame: function() {
+                if (!this.jokerUsedTotal) {
+                    this.badges.push({ id: 'planet', name: 'Planet Saver', icon: 'fas fa-globe-americas' });
+                }
+
+                this.showScreen('screen-result');
+                document.getElementById('final-score').innerText = this.scoreTotal;
+                
+                const badgesContainer = document.getElementById('badges-container');
+                badgesContainer.innerHTML = '';
+                
+                if(this.badges.length > 0) {
+                    this.badges.forEach(b => {
+                        const div = document.createElement('div');
+                        div.className = 'flex flex-col items-center p-3 bg-white rounded-lg shadow-sm border border-emerald-100 w-24';
+                        div.innerHTML = `<i class="${b.icon} text-3xl text-yellow-500 mb-2"></i><span class="text-xs text-center font-bold leading-tight">${b.name}</span>`;
+                        badgesContainer.appendChild(div);
+                    });
+                } else {
+                    badgesContainer.innerHTML = '<span class="text-gray-400 text-sm italic">Belum ada lencana.</span>';
+                }
+            },
+
+            updateUI: function() {
+                document.getElementById('level-display').innerText = this.level;
+                document.getElementById('score-display').innerText = this.levelScore;
+                document.getElementById('level-progress').style.width = '0%';
+            }
+        };
+
+        game.init();
+
+    </script>
+</body>
+</html>
